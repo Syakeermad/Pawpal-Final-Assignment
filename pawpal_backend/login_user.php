@@ -20,7 +20,8 @@ if ($result->num_rows > 0) {
         'name' => $row['name'],
         'email' => $row['email'],
         'phone' => $row['phone'],
-        'reg_date' => $row['reg_date']
+        'reg_date' => $row['reg_date'],
+        'profile_image' => $row['photo']
     );
     $response = array('success' => true, 'message' => 'Login successful', 'data' => $user_data);
     echo json_encode($response);

@@ -43,30 +43,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
       base64Image = base64Encode(await _image!.readAsBytes());
     }
 
-    final response = await http.post(
-      Uri.parse("http://10.0.2.2/pawpal_backend/update_profile.php"),
-      body: jsonEncode({
-        "user_id": widget.user.userId,
-        "name": _nameController.text,
-        "phone": _phoneController.text,
-        "image": base64Image
-      }),
-    );
+    Map<String, String> body = {
+      "user_id": widget.user.userId ?? "",
+      "name": _nameController.text,
+      "phone": _phoneController.text,
+    };
+    if (base64Image != null) {
+      body["image"] = base64Image;
+    }
 
-    final data = jsonDecode(response.body);
-    if (data['success']) {
-      // Update local user object state to reflect changes immediately
-      setState(() {
-        widget.user.name = data['data']['name'];
-        widget.user.phone = data['data']['phone'];
-        widget.user.profileImage = data['data']['profile_image'];
-        _isEditing = false;
-      });
+    try {
+      final response = await http.post(
+        Uri.parse("http://10.0.2.2/pawpal_backend/update_profile.php"),
+        body: body,
+      );
 
-      final prefs = await SharedPreferences.getInstance();
-      // Note: In a real app, you'd update all fields in prefs
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success']) {
+          // Update local user object state to reflect changes immediately
+          setState(() {
+            widget.user.name = data['data']['name'];
+            widget.user.phone = data['data']['phone'];
+            widget.user.profileImage = data['data']['profile_image'];
+            _isEditing = false;
+          });
+
+          final prefs = await SharedPreferences.getInstance();
+          // Note: In a real app, you'd update all fields in prefs
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text("Profile Updated")));
+        }
+      }
+    } catch (e) {
+      print("Error updating profile: $e");
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text("Profile Updated")));
+          .showSnackBar(const SnackBar(content: Text("Update failed")));
     }
   }
 
